@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="format-detection" content="telephone=no, address=no, email=no">
+<meta name="theme-color" content="#0b1533">
+<title>Private demo</title>
+<link rel="icon" href="data:,">
+<style id="gate">
+* { box-sizing: border-box; } body { margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 24px; background: #0b1533; color: #f5f7ff; font: 400 18px/1.5 ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
+form { display: grid; gap: 14px; width: min(100%, 380px); } i { display: block; width: 62px; height: 5px; margin-bottom: 8px; background: linear-gradient(90deg, #8db4ff, #ffd0a0 55%, #ff8a4a); } h1 { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 650; letter-spacing: -.025em; } p { margin: 0; color: #c2cdea; }
+label { margin-top: 8px; font-weight: 600; } input, button { width: 100%; min-height: 56px; border-radius: 2px; font: inherit; } input { border: 0; border-bottom: 2px solid #aab8dd; padding: 0 14px; background: #070d22; color: inherit; font-size: 21px; letter-spacing: .03em; } button { border: 0; background: #ff8a4a; color: #10142b; font-size: 19px; font-weight: 700; cursor: pointer; } button:disabled { background: #5a617c; color: #e6e9f5; cursor: progress; }
+:focus-visible { outline: 3px solid #8db4ff; outline-offset: 3px; } #say { min-height: 1.5em; color: #ffb4a6; font-weight: 600; }
+</style>
+</head>
+<body>
+<form id="lock"><i aria-hidden="true"></i><h1>This demo is private</h1><p>Enter the password you were given.</p><label for="password">Password</label><input id="password" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required><button>Open the demo</button><p id="say" role="alert"></p></form>
+<noscript><p>This page needs JavaScript. Turn it on in your browser and reload the page.</p></noscript>
+<script>
+(function () {
+  var form = document.getElementById("lock"), field = document.getElementById("password"), button = form.querySelector("button"), say = document.getElementById("say"), KEEP = "demo.open";
+  var kept = { get: function () { try { return sessionStorage.getItem(KEEP); } catch (e) { return null; } }, set: function (v) { try { v ? sessionStorage.setItem(KEEP, v) : sessionStorage.removeItem(KEEP); } catch (e) {} } }; // a refresh in the same tab doesn't ask again
+  var small = matchMedia("(max-width: 900px), (pointer: coarse)").matches, wait = {}, key, map;
+  // A locked file. Each one is asked for once, and again if the connection dropped it.
+  function get(id) { return wait[id] || (wait[id] = fetch("f/" + id + ".bin").then(function (r) { if (!r.ok) throw new Error("offline"); return r.arrayBuffer(); }).catch(function () { delete wait[id]; throw new Error("offline"); })); }
+  // The first view starts coming in while the password is being typed. It can't be read yet.
+  get("start").catch(function () {}); (small ? ["d8e925533e","54c8c56af3","9c85ded8a9","eb9c962cce","78f858b637","1d6e882275","afee28e27e","6cd0a8cb07","d660fa8dcf"] : ["d8e925533e","54c8c56af3","c677ea7de6","5029a7a409","78e43870c1","6f66907f09","a0f5926e54","80cf410cea","f40322e947"]).forEach(function (id) { get(id).catch(function () {}); });
+  function clear(buf, from) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(from, from + 12) }, key, buf.slice(from + 12)); }
+  function link(data, type) { return URL.createObjectURL(new Blob([data], { type: type })); }
+  function bytes(b64) { return Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); }); }
+  var opened = {}; function at(name) { return opened[name] || (opened[name] = get(map[name]).then(function (b) { return clear(b, 0); }).then(function (b) { delete wait[map[name]]; return link(b, /webp$/.test(name) ? "image/webp" : "application/octet-stream"); }).catch(function (e) { delete opened[name]; throw e; })); }
+  function add(tag, text, more) { var e = document.createElement(tag); for (var k in more) e[k] = more[k]; e.textContent = text; document.head.appendChild(e); return e; }
+  async function open(password) {
+    var buf = await get("start"), raw = new TextEncoder().encode(password.toLowerCase().replace(/[^a-z0-9]/g, "")), base = await crypto.subtle.importKey("raw", raw, "PBKDF2", false, ["deriveKey"]);
+    key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: buf.slice(0, 16), iterations: 600000 }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    var zip; try { zip = await clear(buf, 16); } catch (e) { throw new Error("wrong"); }
+    var b = JSON.parse(await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream("gzip"))).text()); map = b.files; window.__at = at; kept.set(password);
+    var css = b.css.replace(/url\((["']?)[^)"']*?([^/)"']+\.woff2)\1\)/g, function (_, q, n) { return "url(" + link(bytes(b.fonts[n]), "font/woff2") + ")"; }).replace(/background-image:url\([^)]*still\/[^)]*\)/g, "");
+    var still = function (kind, page) { return at("still/" + kind + "/" + page + ".webp").then(function (u) { add("style", "@media " + (kind === "tall" ? "" : "not all and ") + "(max-aspect-ratio: 9/10) { .still." + page + " { background-image: url(" + u + "); } }"); }).catch(function () {}); };
+    var tall = innerWidth / innerHeight <= .9, kinds = tall ? ["tall", "wide"] : ["wide", "tall"]; await still(kinds[0], "home");
+    add("script", b.config); document.getElementById("gate").remove(); add("style", b.first); add("style", css); document.body.innerHTML = b.body; document.querySelectorAll("[data-fill]").forEach(function (e) { e.textContent = (window.PAGE || {})[e.dataset.fill] || ""; });
+    add("script", b.js, { type: "module" });
+    var rest = b.pages; setTimeout(async function () { for (var p of rest) await still(kinds[0], p); for (var q of ["home"].concat(rest)) await still(kinds[1], q); }, 1500);
+  }
+  async function attempt(password, quiet) {
+    button.disabled = true; button.textContent = "Opening"; say.textContent = "";
+    try { await open(password); } catch (e) { kept.set(null); button.disabled = false; button.textContent = "Open the demo"; if (!quiet) { say.textContent = e.message === "wrong" ? "That password doesn't match. Check it and try again." : e.message === "offline" ? "The demo couldn't be loaded. Check your connection and try again." : "This browser is too old for the demo. Try a current version of Chrome, Edge, Safari or Firefox."; field.focus(); field.select(); } }
+  }
+  form.addEventListener("submit", function (e) { e.preventDefault(); attempt(field.value); }); if (kept.get()) attempt(kept.get(), true); else field.focus();
+})();
+</script>
+</body>
+</html>
