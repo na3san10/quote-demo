@@ -27,7 +27,7 @@ label { margin-top: 8px; font-weight: 600; } input, button { width: 100%; min-he
   // A locked file. Each one is asked for once, and again if the connection dropped it.
   function get(id) { return wait[id] || (wait[id] = fetch("f/" + id + ".bin").then(function (r) { if (!r.ok) throw new Error("offline"); return r.arrayBuffer(); }).catch(function () { delete wait[id]; throw new Error("offline"); })); }
   // The first view starts coming in while the password is being typed. It can't be read yet.
-  get("start").catch(function () {}); (small ? ["d8e925533e","54c8c56af3","9c85ded8a9","eb9c962cce","78f858b637","1d6e882275","afee28e27e","6cd0a8cb07","d660fa8dcf"] : ["d8e925533e","54c8c56af3","c677ea7de6","5029a7a409","78e43870c1","6f66907f09","a0f5926e54","80cf410cea","f40322e947"]).forEach(function (id) { get(id).catch(function () {}); });
+  get("start").catch(function () {}); (small ? ["854083a1b8","c8988bd0b8","28f35cec11","81f28d07ff","6d340af3f3","51f1dc9529","fadbad8147","fe4470d36f","4bf08fbf63"] : ["854083a1b8","c8988bd0b8","bddad61aef","bb18285eaa","79f960d6e6","a65cd0b9f1","70295f0f28","8adfea1610","9aa8d241f9"]).forEach(function (id) { get(id).catch(function () {}); });
   function clear(buf, from) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(from, from + 12) }, key, buf.slice(from + 12)); }
   function link(data, type) { return URL.createObjectURL(new Blob([data], { type: type })); }
   function bytes(b64) { return Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); }); }
@@ -38,8 +38,8 @@ label { margin-top: 8px; font-weight: 600; } input, button { width: 100%; min-he
     key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: buf.slice(0, 16), iterations: 600000 }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
     var zip; try { zip = await clear(buf, 16); } catch (e) { throw new Error("wrong"); }
     var b = JSON.parse(await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream("gzip"))).text()); map = b.files; window.__at = at; kept.set(password);
-    var css = b.css.replace(/url\((["']?)[^)"']*?([^/)"']+\.woff2)\1\)/g, function (_, q, n) { return "url(" + link(bytes(b.fonts[n]), "font/woff2") + ")"; }).replace(/background-image:url\([^)]*still\/[^)]*\)/g, "");
-    var still = function (kind, page) { return at("still/" + kind + "/" + page + ".webp").then(function (u) { add("style", "@media " + (kind === "tall" ? "" : "not all and ") + "(max-aspect-ratio: 9/10) { .still." + page + " { background-image: url(" + u + "); } }"); }).catch(function () {}); };
+    var css = b.css.replace(/url\((["']?)[^)"']*?([^/)"']+\.woff2)\1\)/g, function (_, q, n) { return "url(" + link(bytes(b.fonts[n]), "font/woff2") + ")"; }).replace(/background-image:url\([^)]*still3\/[^)]*\)/g, "");
+    var still = function (kind, page) { return at("still3/" + kind + "/" + page + ".webp").then(function (u) { add("style", "@media " + (kind === "tall" ? "" : "not all and ") + "(max-aspect-ratio: 9/10) { .still." + page + " { background-image: url(" + u + "); } }"); }).catch(function () {}); };
     var tall = innerWidth / innerHeight <= .9, kinds = tall ? ["tall", "wide"] : ["wide", "tall"]; await still(kinds[0], "home");
     add("script", b.config); document.getElementById("gate").remove(); add("style", b.first); add("style", css); document.body.innerHTML = b.body; document.querySelectorAll("[data-fill]").forEach(function (e) { e.textContent = (window.PAGE || {})[e.dataset.fill] || ""; });
     add("script", b.js, { type: "module" });
