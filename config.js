@@ -34,6 +34,13 @@ window.PAGE = {
   operatorEmail: "hello@example.com",
   operatorAddress: "2 Sample Street, Burlington, ON",
 
+  // The Leadshore ad and film as the opening screen, and "what the company receives" after the form.
+  // Only ever shown in the demo. A real client's page (sample: false) never has them.
+  campaign: true,
+  // Where "Message us for a demo" goes: an Instagram, email or phone link, like "mailto:you@yourname.ca"
+  // or "https://ig.me/m/yourname". While this is empty, that button is not shown.
+  demoContact: "",
+
   // Web address of the lead tracker. Real clients only. The demo never uses it.
   endpoint: "",
 
